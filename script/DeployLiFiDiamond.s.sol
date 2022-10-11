@@ -18,14 +18,18 @@ contract DeployScript is Script {
         string memory network = vm.envString("NETWORK");
         bytes32 salt = keccak256(abi.encodePacked(saltPrefix, "LiFiDiamond"));
 
-        string memory root = vm.projectRoot();
-        string memory path = string.concat(root, "/deployments/", network, ".json");
+        string memory path = string.concat(vm.projectRoot(), "/deployments/", network, ".json");
         string memory json = vm.readFile(path);
         address diamondCut = json.readAddress(".DiamondCutFacet");
 
         vm.startBroadcast(deployerPrivateKey);
 
         CREATE3Factory factory = CREATE3Factory(factoryAddress);
+
+        address predicted = factory.getDeployed(vm.addr(deployerPrivateKey), salt);
+        if (isContract(predicted)) {
+            return LiFiDiamond(payable(predicted));
+        }
 
         deployed = LiFiDiamond(
             payable(
@@ -37,5 +41,15 @@ contract DeployScript is Script {
         );
 
         vm.stopBroadcast();
+    }
+
+    /// @dev Checks whether the given address is a contract and contains code
+    function isContract(address _contractAddr) internal view returns (bool) {
+        uint256 size;
+        // solhint-disable-next-line no-inline-assembly
+        assembly {
+            size := extcodesize(_contractAddr)
+        }
+        return size > 0;
     }
 }
