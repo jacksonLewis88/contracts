@@ -14,24 +14,22 @@ contract DeployScript is UpdateScriptBase {
         string memory root = vm.projectRoot();
         string memory path = string.concat(root, "/deployments/", network, ".json");
         string memory json = vm.readFile(path);
-        address nxtp = json.readAddress(".NXTPFacet");
+        address facet = json.readAddress(".NXTPFacet");
 
         vm.startBroadcast(deployerPrivateKey);
 
         // NXTP
-        if (loupe.facetFunctionSelectors(nxtp).length == 0) {
-            bytes4[] memory exclude = new bytes4[](1);
-            exclude[0] = NXTPFacet.startBridgeTokensViaNXTP.selector;
+        if (loupe.facetFunctionSelectors(facet).length == 0) {
+            bytes4[] memory exclude;
             cut.push(
                 IDiamondCut.FacetCut({
-                    facetAddress: address(nxtp),
+                    facetAddress: address(facet),
                     action: IDiamondCut.FacetCutAction.Add,
                     functionSelectors: getSelectors("NXTPFacet", exclude)
                 })
             );
+            cutter.diamondCut(cut, address(0), "");
         }
-
-        cutter.diamondCut(cut, address(0), "");
 
         facets = loupe.facetAddresses();
 
