@@ -10,6 +10,7 @@ import { ReentrancyGuard } from "../Helpers/ReentrancyGuard.sol";
 import { TokenAddressIsZero, CannotBridgeToSameNetwork, InvalidConfig, AlreadyInitialized, NotInitialized } from "../Errors/GenericErrors.sol";
 import { SwapperV2, LibSwap } from "../Helpers/SwapperV2.sol";
 import { Validatable } from "../Helpers/Validatable.sol";
+import { console } from "test/solidity/utils/Console.sol"; // TODO: REMOVE
 
 interface IMultichainERC20 {
     function Swapout(uint256 amount, address bindaddr) external returns (bool);
@@ -202,7 +203,9 @@ contract MultichainFacet is ILiFi, SwapperV2, ReentrancyGuard, Validatable {
     {
         // Token must implement IMultichainToken interface
         if (LibAsset.isNativeAsset(token)) revert TokenAddressIsZero();
+        console.log("native1? ", token);
         underlyingToken = IMultichainToken(token).underlying();
+        console.log("native2? ", underlyingToken);
         // The native token does not use the standard null address ID
         isNative = IMultichainRouter(router).wNATIVE() == underlyingToken;
         // Some Multichain complying tokens may wrap nothing
@@ -221,9 +224,7 @@ contract MultichainFacet is ILiFi, SwapperV2, ReentrancyGuard, Validatable {
         MultichainData memory _multichainData,
         address underlyingToken,
         bool isNative
-    ) private {
-        if (block.chainid == _bridgeData.destinationChainId) revert CannotBridgeToSameNetwork();
-
+    ) private preventBridgingToSameChainId(_bridgeData) {
         // check if sendingAsset is a Multichain token that needs to be called directly in order to bridge it
         if (_multichainData.router == _bridgeData.sendingAssetId) {
             IMultichainERC20(_bridgeData.sendingAssetId).Swapout(_bridgeData.minAmount, _bridgeData.receiver);
